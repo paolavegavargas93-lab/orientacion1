@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Las Torres de la Sana Convivencia — MISAELVERSE</title>
+<style>
+/* ==========================================================
+   LA TORRE DE LA SANA CONVIVENCIA — MISAELVERSE
+   Juego educativo tipo Lode Runner. Todo en un solo archivo.
+   Paleta: cielo claro, ladrillo cálido, escaleras y puertas azules.
+   ========================================================== */
+
+:root{
+  --cielo1:#dff1ff;
+  --cielo2:#f6fbff;
+  --azul:#1f5fbf;
+  --azul-claro:#4f9bff;
+  --azul-oscuro:#123f80;
+  --ladrillo:#f3c39a;
+  --ladrillo-borde:#dda175;
+  --menta:#7fd6b4;
+  --sol:#ffd465;
+  --coral:#ff8f7a;
+  --tinta:#173251;
+  --papel:#ffffff;
+  --sombra:0 10px 30px rgba(23,50,81,.14);
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;
+  color:var(--tinta);
+  background:linear-gradient(180deg,var(--cielo1),var(--cielo2));
+  overflow-x:hidden;
+}
+/* Nubes decorativas del fondo general */
+body::before{
+  content:"";
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(60px 34px at 12% 18%, #fff 60%, transparent 61%),
+    radial-gradient(80px 44px at 82% 12%, #fff 60%, transparent 61%),
+    radial-gradient(70px 38px at 68% 78%, #ffffffcc 60%, transparent 61%);
+  opacity:.75;
+}
+
+#app{position:relative; z-index:1; min-height:100%;}
+
+.pantalla{display:none; padding:18px 14px 30px; max-width:960px; margin:0 auto;}
+.pantalla.activa{display:block; animation:aparecer .45s ease both;}
+@keyframes aparecer{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+
+/* ---------- Marca MISAELVERSE ---------- */
+.marca{
+  display:inline-flex; align-items:center; gap:8px;
+  background:linear-gradient(90deg,var(--azul),var(--azul-claro));
+  color:#fff; padding:7px 16px; border-radius:999px;
+  font-weight:bold; letter-spacing:2px; font-size:13px;
+  box-shadow:0 6px 18px rgba(31,95,191,.35);
+}
+.marca .orbe{
+  width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#fff,var(--sol));
+  animation:latir 1.8s ease-in-out infinite;
+}
+@keyframes latir{0%,100%{transform:scale(1); opacity:.9} 50%{transform:scale(1.25); opacity:1}}
+
+.tarjeta{
+  background:var(--papel); border-radius:22px; padding:22px;
+  box-shadow:var(--sombra); border:3px solid #e6f0fb; margin-top:14px;
+}
+h1{font-size:clamp(24px,6vw,40px); margin:12px 0 6px; line-height:1.1;}
+h2{font-size:clamp(19px,4.5vw,26px); margin:0 0 10px;}
+h3{margin:16px 0 8px; font-size:17px; color:var(--azul-oscuro);}
+p{line-height:1.55; margin:8px 0;}
+.sub{color:#4a678a; font-size:15px;}
+
+/* ---------- Formulario de registro ---------- */
+label{display:block; font-weight:bold; margin:14px 0 6px; font-size:15px;}
+input[type=text]{
+  width:100%; padding:13px 14px; font-size:16px; border-radius:14px;
+  border:2px solid #cfe2f7; background:#f8fbff; font-family:inherit; color:var(--tinta);
+}
+input[type=text]:focus{outline:3px solid var(--azul-claro); border-color:var(--azul);}
+.jornadas{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+.jornada{
+  border:2px solid #cfe2f7; background:#f8fbff; border-radius:16px; padding:12px 6px;
+  text-align:center; cursor:pointer; font-weight:bold; font-size:14px; user-select:none;
+  transition:transform .15s, background .15s, border-color .15s;
+}
+.jornada .emoji{display:block; font-size:24px; margin-bottom:4px;}
+.jornada:hover{transform:translateY(-3px);}
+.jornada.elegida{background:linear-gradient(180deg,var(--azul-claro),var(--azul)); color:#fff; border-color:var(--azul-oscuro);}
+.error{color:#c0392b; font-weight:bold; margin-top:12px; min-height:20px; font-size:15px;}
+
+/* ---------- Botones ---------- */
+.btn{
+  display:inline-block; border:none; cursor:pointer; font-family:inherit;
+  font-size:18px; font-weight:bold; color:#fff; padding:15px 30px; border-radius:999px;
+  background:linear-gradient(180deg,var(--azul-claro),var(--azul));
+  box-shadow:0 8px 0 var(--azul-oscuro), 0 14px 24px rgba(18,63,128,.3);
+  transition:transform .12s, box-shadow .12s; margin-top:18px;
+}
+.btn:hover{transform:translateY(-2px);}
+.btn:active{transform:translateY(6px); box-shadow:0 2px 0 var(--azul-oscuro);}
+.btn.grande{font-size:20px; padding:17px 38px; animation:brillo 2.4s ease-in-out infinite;}
+@keyframes brillo{0%,100%{box-shadow:0 8px 0 var(--azul-oscuro),0 0 0 0 rgba(79,155,255,.6)}
+                  50%{box-shadow:0 8px 0 var(--azul-oscuro),0 0 0 16px rgba(79,155,255,0)}}
+.btn.suave{background:linear-gradient(180deg,#9fdcc4,var(--menta)); box-shadow:0 8px 0 #4aa384; color:#0d4735;}
+.btn.suave:active{box-shadow:0 2px 0 #4aa384;}
+
+.lista{margin:8px 0 0; padding-left:20px;}
+.lista li{margin:7px 0; line-height:1.5;}
+.chip{display:inline-block; background:#eaf4ff; border:2px solid #cfe2f7; color:var(--azul-oscuro);
+      border-radius:999px; padding:6px 12px; margin:4px 4px 0 0; font-size:14px; font-weight:bold;}
+
+/* ---------- Pantalla de juego ---------- */
+#pantallaJuego{max-width:1000px; padding-top:10px;}
+.hud{
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
+  background:var(--papel); border:3px solid #e6f0fb; border-radius:16px;
+  padding:8px 12px; box-shadow:var(--sombra); font-size:14px; font-weight:bold;
+}
+.hud .grupo{display:flex; align-items:center; gap:6px;}
+.vidas{letter-spacing:2px; font-size:18px;}
+.barra{height:10px; width:110px; background:#e6f0fb; border-radius:999px; overflow:hidden;}
+.barra span{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--menta),var(--azul-claro)); transition:width .4s;}
+
+.marco{position:relative; margin-top:10px; border-radius:18px; overflow:hidden;
+       border:4px solid #ffffff; box-shadow:var(--sombra); background:#eaf6ff;}
+canvas{display:block; width:100%; touch-action:none;}
+
+#aviso{
+  position:absolute; left:50%; top:12px; transform:translateX(-50%);
+  background:rgba(255,255,255,.95); border:3px solid var(--azul-claro); color:var(--tinta);
+  padding:9px 16px; border-radius:999px; font-weight:bold; font-size:14px; text-align:center;
+  max-width:92%; opacity:0; transition:opacity .3s, top .3s; pointer-events:none;
+}
+#aviso.ver{opacity:1; top:16px;}
+
+#pista{
+  position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
+  background:var(--azul); color:#fff; padding:8px 14px; border-radius:999px;
+  font-weight:bold; font-size:13px; display:none; animation:saltito .9s infinite;
+}
+@keyframes saltito{0%,100%{transform:translate(-50%,0)} 50%{transform:translate(-50%,-6px)}}
+
+/* Controles táctiles */
+.controles{display:flex; justify-content:space-between; align-items:flex-end; margin-top:12px; gap:10px;}
+.dpad{display:grid; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(2,58px); gap:6px;}
+.tecla{
+  background:var(--papel); border:3px solid #cfe2f7; border-radius:16px; font-size:24px;
+  display:flex; align-items:center; justify-content:center; color:var(--azul); font-weight:bold;
+  box-shadow:0 5px 0 #cfe2f7; user-select:none; cursor:pointer;
+}
+.tecla:active,.tecla.presionada{background:var(--azul-claro); color:#fff; transform:translateY(4px); box-shadow:none;}
+.tecla.accion{width:96px; height:96px; border-radius:50%; font-size:15px; text-align:center;
+  background:linear-gradient(180deg,var(--sol),#f2b73c); color:#5b3d00; border-color:#e0a52c; box-shadow:0 6px 0 #c98f1f;}
+
+/* ---------- Modal de casos ---------- */
+.modal{
+  position:fixed; inset:0; background:rgba(23,50,81,.55); backdrop-filter:blur(3px);
+  display:none; align-items:center; justify-content:center; padding:14px; z-index:50;
+}
+.modal.ver{display:flex; animation:aparecer .3s ease both;}
+.caja{
+  background:var(--papel); border-radius:24px; max-width:640px; width:100%;
+  max-height:92vh; overflow-y:auto; padding:22px; border:5px solid var(--azul-claro);
+  box-shadow:0 20px 50px rgba(0,0,0,.3);
+}
+.paso{display:inline-block; background:var(--azul); color:#fff; padding:5px 14px; border-radius:999px;
+      font-size:13px; font-weight:bold; letter-spacing:1px;}
+.opcion{
+  display:block; width:100%; text-align:left; margin-top:12px; padding:14px 16px;
+  background:#f4f9ff; border:3px solid #cfe2f7; border-radius:16px; cursor:pointer;
+  font-family:inherit; font-size:16px; line-height:1.45; color:var(--tinta); transition:transform .12s, border-color .12s;
+}
+.opcion:hover{transform:translateX(4px); border-color:var(--azul-claro);}
+.retro{border-radius:18px; padding:16px; margin-top:16px; border:3px solid; line-height:1.5;}
+.retro.bien{background:#e8fbf2; border-color:var(--menta);}
+.retro.medio{background:#fff6e0; border-color:var(--sol);}
+.retro.mal{background:#ffeeea; border-color:var(--coral);}
+.retro b{display:block; margin-bottom:4px; font-size:17px;}
+.mini{font-size:14px; color:#4a678a; margin-top:8px;}
+
+/* ---------- Pantalla final ---------- */
+.resumen{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-top:14px;}
+.dato{background:#f4f9ff; border:3px solid #e6f0fb; border-radius:16px; padding:12px; text-align:center;}
+.dato small{display:block; color:#4a678a; font-size:12px; text-transform:uppercase; letter-spacing:1px;}
+.dato b{font-size:19px; display:block; margin-top:4px;}
+.medalla{font-size:70px; text-align:center; margin:6px 0; animation:girar 3s ease-in-out infinite;}
+@keyframes girar{0%,100%{transform:rotate(-6deg) scale(1)} 50%{transform:rotate(6deg) scale(1.08)}}
+.centro{text-align:center;}
+
+@media (max-width:520px){
+  .dpad{grid-template-columns:repeat(3,52px); grid-template-rows:repeat(2,52px);}
+  .tecla.accion{width:82px;height:82px;font-size:13px;}
+  .tarjeta{padding:16px;}
+}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ============ 0. REGISTRO ============ -->
+<section id="pantallaRegistro" class="pantalla activa">
+  <div class="centro"><span class="marca"><span class="orbe"></span>MISAELVERSE</span></div>
+  <div class="tarjeta">
+    <h1>Portal de entrada a la Torre de la Sana Convivencia</h1>
+    <p class="sub">Antes de cruzar el portal, la guardiana <b>Mila</b> necesita saber quién eres. Ella cuida los caminos que conectan todos los mundos del MISAELVERSE.</p>
+
+    <label for="campoNombre">Nombre del estudiante</label>
+    <input type="text" id="campoNombre" placeholder="Escribe tu nombre completo" autocomplete="off" maxlength="40">
+
+    <label for="campoCurso">Curso</label>
+    <input type="text" id="campoCurso" placeholder="Ejemplo: 6-2, 9-1, 11-3" autocomplete="off" maxlength="20">
+
+    <label>Jornada</label>
+    <div class="jornadas" id="jornadas">
+      <div class="jornada" data-valor="Mañana"><span class="emoji">🌅</span>Mañana</div>
+      <div class="jornada" data-valor="Tarde"><span class="emoji">☀️</span>Tarde</div>
+      <div class="jornada" data-valor="Noche"><span class="emoji">🌙</span>Noche</div>
+    </div>
+
+    <div class="error" id="errorRegistro"></div>
+    <div class="centro"><button class="btn grande" id="btnRegistrar">Abrir el portal</button></div>
+  </div>
+</section>
+
+<!-- ============ 1. INICIO ============ -->
+<section id="pantallaInicio" class="pantalla">
+  <div class="centro"><span class="marca"><span class="orbe"></span>MISAELVERSE · Mundo de la Convivencia</span></div>
+  <div class="tarjeta">
+    <h1>Las Torres de la Sana Convivencia</h1>
+    <p class="sub" id="saludoInicio"></p>
+    <p><b>Área:</b> Convivencia escolar · <b>Tema:</b> La sana convivencia · <b>Nivel:</b> Educación básica y media</p>
+
+    <h3>¿Qué vas a aprender?</h3>
+    <p>Vas a resolver, paso a paso, un caso real de convivencia escolar (por ejemplo: <i>Juanito golpeó en la cabeza a su compañero Andrés porque no le prestó el cuaderno</i>). Son <b>12 casos en total</b>, repartidos en 3 torres, y se sortean en cada partida: puedes jugar muchas veces y siempre habrá algo nuevo que decidir. Mientras subes la torre aprenderás a comunicarte con respeto, a usar la ruta de atención del manual de convivencia, a reparar el daño causado y a hacer acuerdos que eviten que el conflicto se repita.</p>
+
+    <h3>¿Cómo se juega?</h3>
+    <ul class="lista">
+      <li>🧗 Sube la torre por las <b>escaleras azules</b> y <b>salta</b> para cruzar los huecos de los pisos.</li>
+      <li>🚪 En cada piso hay una <b>puerta azul</b>. Párate frente a ella y usa el <b>mismo botón de saltar</b> (o ▲) para entrar y resolver un paso del caso.</li>
+      <li>🧠 Cada decisión abre una <b>ruta distinta</b>. Si eliges un camino que no soluciona el conflicto, <b>pierdes una vida</b>.</li>
+      <li>👾 Esquiva a los <b>enemigos de la convivencia</b>: la Burla, el Chisme, el Grito y la Exclusión. Si te atrapan, pierdes una vida.</li>
+      <li>💠 Recoge los <b>gestos de convivencia</b> para sumar puntos y descubrir conceptos clave.</li>
+      <li>🌀 Al resolver los 4 pasos, cruza el <b>portal del MISAELVERSE</b> de la cima… y aparecerás en la siguiente torre.</li><li>🏰 Son <b>3 torres</b>: Respeto, Diálogo y Reparación. En cada una cambian de lugar las escaleras, las puertas y los huecos, salen <b>más enemigos</b> y llegan casos nuevos.</li><li>👑 Si llegas a la cima de la tercera torre, te conviertes en <b>Rey o Reina de la Convivencia</b>.</li><li>🎵 El juego tiene música de fondo: puedes apagarla con el botón 🔊 del marcador.</li>
+    </ul>
+
+    <h3>Controles</h3>
+    <p><b>Computador:</b> flechas o A/D/W/S para moverte y subir escaleras; <b>barra espaciadora</b> salta y, si estás frente a una puerta, entra; <b>P</b> para pausar.<br>
+       <b>Celular:</b> flechas en pantalla y el botón amarillo <b>SALTAR / ENTRAR</b> (la flecha ▲ también abre la puerta).</p>
+
+    <div class="centro"><button class="btn grande" id="btnJugar">Entrar a la primera torre</button></div>
+  </div>
+</section>
+
+<!-- ============ 2 y 3. JUEGO ============ -->
+<section id="pantallaJuego" class="pantalla">
+  <div class="hud">
+    <div class="grupo"><span class="vidas" id="hudVidas">💙💙💙💙💙</span></div>
+    <div class="grupo">⭐ <span id="hudPuntos">0</span></div>
+    <div class="grupo">🚪 Paso <span id="hudPaso">1</span>/4
+      <div class="barra"><span id="hudBarra"></span></div>
+    </div>
+    <div class="grupo">💠 <span id="hudGestos">0</span></div>
+    <div class="grupo">🏰 Torre <span id="hudNivel">1</span>/3</div>
+    <div class="grupo"><button id="btnSonido" title="Música" style="border:none;background:#eaf4ff;border-radius:999px;padding:6px 10px;font-size:16px;cursor:pointer">🔊</button></div>
+  </div>
+
+  <div class="marco">
+    <canvas id="lienzo"></canvas>
+    <div id="aviso"></div>
+    <div id="pista">Presiona ABRIR / tecla E</div>
+  </div>
+
+  <div class="controles">
+    <div class="dpad">
+      <div class="tecla" data-tecla="up">▲</div>
+      <div class="tecla" data-tecla="pause" style="font-size:15px">⏸</div>
+      <div class="tecla" data-tecla="down">▼</div>
+      <div class="tecla" data-tecla="left">◀</div>
+      <div class="tecla" data-tecla="jump" style="font-size:13px">🦘</div>
+      <div class="tecla" data-tecla="right">▶</div>
+    </div>
+    <div class="tecla accion" data-tecla="jump">SALTAR<br>/ ENTRAR</div>
+  </div>
+</section>
+
+<!-- ============ 4. FINAL ============ -->
+<section id="pantallaFinal" class="pantalla">
+  <div class="centro"><span class="marca"><span class="orbe"></span>MISAELVERSE</span></div>
+  <div class="tarjeta">
+    <div class="medalla" id="finalMedalla">🏅</div>
+    <h1 class="centro" id="finalTitulo">Fin de la misión</h1>
+    <p class="centro sub" id="finalSubtitulo"></p>
+
+    <div class="resumen">
+      <div class="dato"><small>Estudiante</small><b id="finalNombre">—</b></div>
+      <div class="dato"><small>Curso</small><b id="finalCurso">—</b></div>
+      <div class="dato"><small>Jornada</small><b id="finalJornada">—</b></div>
+      <div class="dato"><small>Puntaje</small><b id="finalPuntos">0</b></div>
+      <div class="dato"><small>Desempeño</small><b id="finalNivel">—</b></div>
+      <div class="dato"><small>Pasos resueltos</small><b id="finalPasos">0/12</b></div>
+    </div>
+
+    <h3>Lo que aprendiste en la torre</h3>
+    <ul class="lista" id="finalConceptos"></ul>
+
+    <div class="retro bien" id="finalMensaje"></div>
+
+    <p class="mini" id="finalLore">La guardiana Mila guarda tu registro en el archivo del MISAELVERSE. Las tres torres se reconstruyen distintas cada vez, y otros mundos siguen esperando.</p>
+    <div class="centro"><button class="btn grande" id="btnReiniciar">Volver a jugar</button></div>
+  </div>
+</section>
+
+<!-- ============ MODAL DE CASOS ============ -->
+<div class="modal" id="modalCaso">
+  <div class="caja">
+    <span class="paso" id="casoPaso">PASO 1</span>
+    <h2 id="casoTitulo" style="margin-top:12px"></h2>
+    <p id="casoTexto"></p>
+    <div id="casoOpciones"></div>
+    <div id="casoRetro"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+"use strict";
+/* ==========================================================
+   1) DATOS DEL ESTUDIANTE (solo en memoria, sin localStorage)
+   ========================================================== */
+var estudiante = { nombre:"", curso:"", jornada:"" };
+
+/* ==========================================================
+   2) CONTENIDO EDUCATIVO: EL CASO DE JUANITO EN 4 PASOS
+   Cada opción tiene: tipo (bien / medio / mal), consecuencia y concepto.
+   ========================================================== */
+/* Banco de casos: 3 variantes por cada uno de los 4 pasos.
+   En cada partida se elige una variante al azar por paso y se barajan las opciones,
+   para que el juego se pueda repetir muchas veces sin ser siempre igual. */
+var BANCO = [
+
+/* ---------- PASO 1: qué hace la persona afectada ---------- */
+[
+  {
+    titulo:"Lo que acaba de pasar",
+    texto:"En el salón, Juanito le pidió el cuaderno a Andrés. Andrés le dijo que no. Juanito se enojó y le pegó en la cabeza. Andrés está adolorido y todos los miran. Eres Andrés: ¿qué haces en este primer momento?",
+    opciones:[
+      { t:"Devolverle el golpe de una vez, para que aprenda.", tipo:"mal",
+        consecuencia:"Los dos terminan peleando en el piso. Ahora hay dos agresores y nadie escucha quién empezó.",
+        concepto:"Responder con violencia escala el conflicto. Un conflicto se resuelve; una agresión mutua solo suma daño y sanciones para ambos." },
+      { t:"Alejarme, decirle con firmeza «no me gusta que me pegues, eso está mal» y avisarle de inmediato al docente.", tipo:"bien",
+        consecuencia:"Andrés se protege, pone un límite claro y activa la ayuda de un adulto. El conflicto queda en manos de quien puede mediar.",
+        concepto:"Comunicación asertiva: expreso lo que siento sin agredir y pido ayuda. Avisar no es «sapear», es activar la ruta de atención." },
+      { t:"Quedarme callado, aguantarme el dolor y no contarle a nadie.", tipo:"medio",
+        consecuencia:"Andrés evita la pelea, pero nadie se entera. El golpe queda impune y el miedo se queda con él.",
+        concepto:"Evitar la pelea está bien, pero el silencio deja el problema sin resolver. Callar protege al agresor, no a la víctima." }
+    ]
+  },
+  {
+    titulo:"El apodo que duele",
+    texto:"Desde hace dos semanas un grupo del salón le puso a Sara un apodo por su forma de hablar. Hoy se lo gritaron cuando entró y todos se rieron. Eres Sara: ¿qué haces?",
+    opciones:[
+      { t:"Ponerles a ellos un apodo todavía peor, para que sientan lo mismo.", tipo:"mal",
+        consecuencia:"El salón se convierte en una guerra de burlas y Sara termina también señalada como agresora.",
+        concepto:"Devolver la ofensa no la borra: la multiplica. La agresión verbal también es una forma de violencia escolar." },
+      { t:"Decirles claramente «mi nombre es Sara y así quiero que me llamen», salir del grupo y contarle al director de curso.", tipo:"bien",
+        consecuencia:"Sara defiende su nombre sin agredir y el docente puede intervenir antes de que el apodo se vuelva acoso.",
+        concepto:"Poner límites con palabras firmes y pedir apoyo es la mejor respuesta ante la agresión verbal repetida." },
+      { t:"Reírme yo también para que crean que no me importa.", tipo:"medio",
+        consecuencia:"Por fuera parece que no le duele, pero el apodo se queda y cada día pesa más.",
+        concepto:"Disimular el dolor no lo detiene. Nadie está obligado a aceptar burlas para ser aceptado." }
+    ]
+  },
+  {
+    titulo:"En la fila del descanso",
+    texto:"Camilo estaba en la fila de la tienda escolar y un compañero más grande lo empujó y se metió adelante diciéndole «usted no importa». Eres Camilo: ¿qué haces?",
+    opciones:[
+      { t:"Empujarlo más fuerte y quitarle el turno a la brava.", tipo:"mal",
+        consecuencia:"Se arma un forcejeo, se cae la fila y los dos terminan citados en coordinación.",
+        concepto:"La fuerza física no da la razón. Un derecho vulnerado no se recupera vulnerando el de otro." },
+      { t:"Decirle con calma «yo llegué primero, respeta la fila» y, si insiste, avisarle al docente de turno.", tipo:"bien",
+        consecuencia:"Camilo defiende su turno con palabras y el docente de turno reorganiza la fila.",
+        concepto:"Defender mis derechos sin agredir los del otro es el corazón de la convivencia democrática." },
+      { t:"Salirme de la fila y quedarme sin comprar nada.", tipo:"medio",
+        consecuencia:"Camilo evita el problema, pero se queda sin descanso y el compañero repite lo mismo mañana.",
+        concepto:"Ceder siempre ante el abuso lo convierte en costumbre. Callar hoy suele significar repetirlo mañana." }
+    ]
+  }
+],
+
+/* ---------- PASO 2: qué hace el docente ---------- */
+[
+  {
+    titulo:"El turno del docente",
+    texto:"El profesor Rodrigo llega al salón y ve a Andrés llorando y a Juanito de pie con los puños apretados. ¿Qué debe hacer el docente?",
+    opciones:[
+      { t:"Regañar a Juanito frente a todo el curso, gritarle y ponerlo de ejemplo de «el niño problema».", tipo:"mal",
+        consecuencia:"Juanito se siente humillado y se pone más agresivo. El curso aprende que gritar es la forma de resolver.",
+        concepto:"El adulto es modelo de convivencia. Humillar vulnera la dignidad del estudiante y enseña lo contrario de lo que quiere corregir." },
+      { t:"Separar a los dos, revisar si Andrés está bien, escuchar a cada uno por separado y registrar el caso según el manual de convivencia.", tipo:"bien",
+        consecuencia:"Se atiende primero la salud de Andrés, ambos son escuchados y el caso queda registrado como situación tipo II.",
+        concepto:"Ruta de atención escolar (Ley 1620): atender, escuchar a las partes, registrar y remitir. Escuchar a los dos no es darles la razón a los dos." },
+      { t:"Decirles «ya, arreglen eso entre ustedes» y seguir con la clase.", tipo:"medio",
+        consecuencia:"La clase continúa, pero el conflicto sigue vivo. En el descanso vuelven a discutir.",
+        concepto:"Ignorar una agresión física es normalizarla. El docente tiene el deber de intervenir cuando hay daño a otra persona." }
+    ]
+  },
+  {
+    titulo:"La docente escucha el apodo",
+    texto:"La profesora Luz oye que varios estudiantes le gritan el apodo a Sara y ve que ella baja la cabeza. ¿Qué debe hacer?",
+    opciones:[
+      { t:"Decir «no hagan bulla» y continuar explicando el tema de la clase.", tipo:"medio",
+        consecuencia:"El ruido baja un momento, pero el apodo sigue en los pasillos y en el grupo de WhatsApp.",
+        concepto:"Bajar el volumen no es intervenir. Una agresión repetida hacia la misma persona puede convertirse en acoso escolar." },
+      { t:"Detener la clase, nombrar lo que pasó, hablar del daño que hacen los apodos, escuchar a Sara en privado y hacer seguimiento.", tipo:"bien",
+        consecuencia:"El curso entiende que eso no es un juego y Sara siente que un adulto la respalda.",
+        concepto:"Nombrar la agresión y acompañar a la víctima corta el ciclo del acoso. El seguimiento es parte de la ruta." },
+      { t:"Burlarse ella también del apodo para «quitarle importancia».", tipo:"mal",
+        consecuencia:"Los estudiantes entienden que burlarse está autorizado y las burlas aumentan.",
+        concepto:"Cuando el adulto se suma a la burla, valida la agresión. El docente es garante de los derechos de sus estudiantes." }
+    ]
+  },
+  {
+    titulo:"Un compañero siempre queda por fuera",
+    texto:"Los padres de familia informan que a Mateo nunca lo dejan entrar a los equipos ni a los trabajos en grupo. El docente confirma que es cierto. ¿Qué hace?",
+    opciones:[
+      { t:"Obligar al curso a aceptarlo delante de todos y decir «pobrecito, inclúyanlo».", tipo:"mal",
+        consecuencia:"Mateo queda expuesto como «el que da lástima» y lo excluyen más, ahora en secreto.",
+        concepto:"La inclusión por lástima humilla. Señalar públicamente a la víctima aumenta su vulnerabilidad." },
+      { t:"Hablar por separado con el grupo y con Mateo, organizar trabajos con roles asignados y activar el comité de convivencia si continúa.", tipo:"bien",
+        consecuencia:"Mateo empieza a participar con un rol propio y el grupo aprende a trabajar con él, no por obligación.",
+        concepto:"La exclusión sistemática es una forma de violencia. Se corrige con estructura, diálogo y seguimiento institucional." },
+      { t:"Cambiarlo de puesto y suponer que eso lo resuelve.", tipo:"medio",
+        consecuencia:"Mateo cambia de silla, pero sigue almorzando solo todos los días.",
+        concepto:"Mover a la víctima no cambia la conducta del grupo. Hay que trabajar con quienes excluyen." }
+    ]
+  }
+],
+
+/* ---------- PASO 3: reparar el daño ---------- */
+[
+  {
+    titulo:"Reparar el daño",
+    texto:"Ya se escuchó a los dos. Juanito reconoce que se enojó porque le dio pena que le dijeran que no. Ahora hay que reparar lo que pasó. ¿Cuál es el mejor camino?",
+    opciones:[
+      { t:"Cambiar a Juanito de salón sin hablar más del tema.", tipo:"mal",
+        consecuencia:"Juanito se lleva el mismo problema al otro salón y Andrés se queda sin disculpa ni explicación.",
+        concepto:"Sacar a alguien no repara nada. Sin diálogo, la conducta agresiva simplemente se muda de lugar." },
+      { t:"Que la mamá de Juanito le compre un regalo a Andrés y con eso quede solucionado.", tipo:"medio",
+        consecuencia:"Andrés recibe el regalo, pero Juanito nunca dice por qué actuó así ni asume su responsabilidad.",
+        concepto:"Reparar no es comprar. La reparación real exige reconocer el daño, no compensarlo con objetos." },
+      { t:"Juanito ofrece disculpas sinceras reconociendo el daño, acompaña a Andrés a enfermería y firman un acuerdo: pedir prestado con respeto y aceptar el «no».", tipo:"bien",
+        consecuencia:"Andrés se siente reconocido, Juanito entiende el efecto de su acto y ambos construyen un compromiso concreto.",
+        concepto:"Justicia restaurativa: reconocer el daño, repararlo con acciones y restablecer la relación entre las personas." }
+    ]
+  },
+  {
+    titulo:"Reparar las palabras",
+    texto:"Los estudiantes que pusieron el apodo aceptan que sabían que a Sara le molestaba. ¿Cómo se repara este daño?",
+    opciones:[
+      { t:"Obligarlos a decir «perdón» de mala gana en cinco segundos y seguir con la clase.", tipo:"mal",
+        consecuencia:"Dicen la palabra sin sentirla y, apenas salen, se ríen de nuevo.",
+        concepto:"Una disculpa forzada no repara: enseña a fingir. La disculpa debe nacer de entender el daño causado." },
+      { t:"Dejarlos sin descanso una semana y no volver a hablar del asunto.", tipo:"medio",
+        consecuencia:"Cumplen el castigo molestos con Sara, a quien culpan de haberlos «delatado».",
+        concepto:"El castigo solo no repara a la víctima ni transforma la conducta; a veces genera revancha." },
+      { t:"Que escuchen a Sara contar cómo se sintió, ofrezcan disculpas en el mismo espacio donde ocurrió y se comprometan a llamarla por su nombre.", tipo:"bien",
+        consecuencia:"Sara es escuchada, el curso reconoce el daño y el apodo desaparece porque el grupo cambió de acuerdo.",
+        concepto:"Reparación restaurativa: escuchar a la víctima, reconocer el daño y comprometerse con acciones concretas y verificables." }
+    ]
+  },
+  {
+    titulo:"Reparar la exclusión",
+    texto:"El grupo admite que dejaba a Mateo por fuera «porque juega mal». ¿Cómo se repara?",
+    opciones:[
+      { t:"Castigar a todo el curso quitándole la clase de educación física por un mes.", tipo:"mal",
+        consecuencia:"El curso culpa a Mateo del castigo y lo rechazan todavía más.",
+        concepto:"Los castigos colectivos generan resentimiento contra la víctima y no enseñan a incluir." },
+      { t:"Pedirle a Mateo que «no sea tan sensible» y que se esfuerce por caer mejor.", tipo:"medio",
+        consecuencia:"Mateo entiende que el problema es él y deja de contar lo que le pasa.",
+        concepto:"Responsabilizar a la víctima es revictimizarla. Quien debe cambiar es quien agrede o excluye." },
+      { t:"Que el grupo se disculpe, lo integre con un rol real en el equipo y hagan una actividad de trabajo conjunto con seguimiento del docente.", tipo:"bien",
+        consecuencia:"Mateo entra al equipo con una función clara y, tras dos semanas, ya lo llaman para jugar.",
+        concepto:"Incluir es dar un lugar real, no un permiso. La reparación se mide en acciones sostenidas en el tiempo." }
+    ]
+  }
+],
+
+/* ---------- PASO 4: prevención y acuerdos ---------- */
+[
+  {
+    titulo:"Que no vuelva a pasar",
+    texto:"El caso ya se resolvió. Ahora el curso quiere evitar que situaciones así se repitan. ¿Qué hacen como grupo?",
+    opciones:[
+      { t:"Prohibir que alguien vuelva a prestar cuadernos o útiles en el salón.", tipo:"mal",
+        consecuencia:"El curso se vuelve desconfiado. Se castiga la ayuda mutua en vez de enseñar a manejar el enojo.",
+        concepto:"Las normas deben proteger la convivencia, no destruir la colaboración. Prohibir el préstamo no enseña autocontrol." },
+      { t:"Firmar un acta, guardarla en la carpeta y no volver a mencionar el tema.", tipo:"medio",
+        consecuencia:"Queda constancia en el papel, pero nadie hace seguimiento y en un mes ya nadie recuerda el acuerdo.",
+        concepto:"Sin seguimiento, los acuerdos se olvidan. La convivencia se sostiene con práctica y revisión, no solo con firmas." },
+      { t:"Construir entre todos un acuerdo de aula (pedir con respeto, aceptar el «no», resolver hablando) y revisarlo cada mes con el comité de convivencia.", tipo:"bien",
+        consecuencia:"El curso crea sus propias reglas, las entiende y las revisa. El comité de convivencia hace seguimiento al caso.",
+        concepto:"Prevención y participación: los acuerdos construidos entre todos se cumplen más porque el grupo los siente propios." }
+    ]
+  },
+  {
+    titulo:"Un pacto de buen trato",
+    texto:"Después del caso de los apodos, el curso quiere cuidar cómo se hablan entre todos. ¿Qué proponen?",
+    opciones:[
+      { t:"Prohibir hablar durante las clases y en el descanso para que nadie moleste.", tipo:"mal",
+        consecuencia:"El silencio dura dos días y las burlas se mudan a los chats del celular.",
+        concepto:"Prohibir la comunicación no enseña buen trato. Se aprende a convivir conviviendo, con reglas claras." },
+      { t:"Hacer una cartelera bonita sobre el respeto y colgarla en la pared.", tipo:"medio",
+        consecuencia:"La cartelera queda linda, pero nadie recuerda qué decía a las dos semanas.",
+        concepto:"Los mensajes decorativos ayudan poco si no se convierten en acuerdos practicados y revisados." },
+      { t:"Escribir un pacto de buen trato con ejemplos concretos, elegir monitores de convivencia y revisarlo en la dirección de grupo cada mes.", tipo:"bien",
+        consecuencia:"El curso tiene reglas propias, encargados de recordarlas y un espacio fijo para evaluarlas.",
+        concepto:"Prevención efectiva: acuerdos concretos + responsables + revisión periódica. La convivencia se entrena." }
+    ]
+  },
+  {
+    titulo:"Convivencia para todo el colegio",
+    texto:"El comité de convivencia quiere que estos casos dejen de repetirse en toda la institución. ¿Qué estrategia eligen?",
+    opciones:[
+      { t:"Poner más cámaras y aumentar los castigos y las suspensiones.", tipo:"mal",
+        consecuencia:"Las agresiones se esconden de las cámaras y nadie aprende a resolver conflictos hablando.",
+        concepto:"Vigilar y castigar controla el síntoma, no forma habilidades sociales. La convivencia se construye, no se impone." },
+      { t:"Hacer una charla motivacional a fin de año y dar por cumplido el tema.", tipo:"medio",
+        consecuencia:"La charla emociona un día y en la siguiente semana todo vuelve a ser igual.",
+        concepto:"Las acciones aisladas no cambian la cultura escolar; se necesita continuidad." },
+      { t:"Formar mediadores escolares por curso, hacer asambleas de aula cada periodo y aplicar la ruta del manual de convivencia con seguimiento.", tipo:"bien",
+        consecuencia:"Los propios estudiantes ayudan a resolver conflictos pequeños antes de que se conviertan en agresiones.",
+        concepto:"La mediación entre pares y la participación estudiantil son las estrategias más eficaces de prevención escolar." }
+    ]
+  }
+]
+];
+
+/* Plan de la partida: para cada paso se baraja el orden de sus 3 variantes.
+   El nivel 1 usa la primera, el nivel 2 la segunda y el nivel 3 la tercera,
+   así que nunca se repite un caso dentro de la misma partida. */
+function planDeCasos(){
+  return BANCO.map(function(grupo){
+    var orden = grupo.map(function(_, i){ return i; });
+    for (var i=orden.length-1; i>0; i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t = orden[i]; orden[i] = orden[j]; orden[j] = t;
+    }
+    return orden;
+  });
+}
+
+/* Casos concretos de un nivel, con las opciones barajadas */
+function casosDelNivel(plan, nivel){
+  return plan.map(function(orden, paso){
+    var elegido = BANCO[paso][orden[(nivel-1) % orden.length]];
+    var copia = JSON.parse(JSON.stringify(elegido));
+    for (var i=copia.opciones.length-1; i>0; i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var tmp = copia.opciones[i]; copia.opciones[i] = copia.opciones[j]; copia.opciones[j] = tmp;
+    }
+    copia.opciones.forEach(function(o){ o.usada = false; });
+    return copia;
+  });
+}
+
+/* Conceptos que se muestran al recoger gestos de convivencia */
+var GESTOS_TIPS = [
+  "💠 Convivir es aprender a estar con otros diferentes a mí, sin agredirlos.",
+  "💠 El conflicto es normal. La violencia no: el conflicto se habla, se negocia y se resuelve.",
+  "💠 Empatía: antes de responder, pregúntate cómo se siente el otro.",
+  "💠 Escucha activa: mirar, no interrumpir y repetir lo que entendí.",
+  "💠 Decir «no» es un derecho. Aceptar el «no» del otro también es convivencia.",
+  "💠 Pedir ayuda a un adulto no es cobardía, es usar la ruta correcta.",
+  "💠 Las palabras también pueden golpear: los apodos ofensivos son agresión verbal.",
+  "💠 Reparar el daño vale más que cualquier castigo.",
+  "💠 El respeto se demuestra en los detalles: saludar, agradecer, pedir permiso.",
+  "💠 Ser espectador que calla también es participar de la agresión.",
+  "💠 Autocontrol: respira tres veces antes de reaccionar cuando estés bravo.",
+  "💠 Un buen acuerdo se cumple porque se entiende, no porque se impone."
+];
+
+/* Enemigos de la convivencia y su antídoto */
+var TIPOS_ENEMIGO = [
+  { nombre:"La Burla",     color:"#ff8f7a", cara:"😜", tip:"¡La Burla te atrapó! Antídoto: si algo te molesta, dilo en serio; si molestas a otro, pide disculpas." },
+  { nombre:"El Chisme",    color:"#c79bff", cara:"🗣️", tip:"¡El Chisme te atrapó! Antídoto: no repitas lo que no te consta. Habla con la persona, no de la persona." },
+  { nombre:"El Grito",     color:"#ffb347", cara:"😠", tip:"¡El Grito te atrapó! Antídoto: baja la voz y respira. Quien grita pierde el argumento." },
+  { nombre:"La Exclusión", color:"#6fb6e8", cara:"🙅", tip:"¡La Exclusión te atrapó! Antídoto: invita a jugar a quien está solo. Nadie sobra en el salón." }
+];
+
+/* ==========================================================
+   3) MAPA DE LA TORRE (rejilla de casillas)
+   '.' vacío   '#' ladrillo   'H' escalera
+   ========================================================== */
+var COLS = 20, ROWS = 32;
+var PISOS = [30, 25, 20, 15, 10, 5];   // fila del suelo de cada piso (de abajo hacia arriba)
+var NIVELES = 3;                        // torres del MISAELVERSE
+var CONEXIONES = [];                    // escaleras entre pisos (se generan por nivel)
+var HUECOS = {};                        // aberturas en los suelos (se generan por nivel)
+var rejilla = [];
+
+function azar(a,b){ return a + Math.random()*(b-a); }
+function azarEnt(a,b){ return Math.floor(azar(a, b+1)); }
+
+// Devuelve una columna que esté al menos "dist" casillas lejos de las columnas a evitar
+function columnaLibre(evitar, dist){
+  for (var k=0; k<80; k++){
+    var c = azarEnt(2, COLS-3);
+    var ok = true;
+    for (var i=0;i<evitar.length;i++) if (Math.abs(c - evitar[i]) < dist) ok = false;
+    if (ok) return c;
+  }
+  var mejor = 2, mejorD = -1;
+  for (var c2=2; c2<=COLS-3; c2++){
+    var d = Infinity;
+    for (var m=0;m<evitar.length;m++) d = Math.min(d, Math.abs(c2 - evitar[m]));
+    if (d > mejorD){ mejorD = d; mejor = c2; }
+  }
+  return mejor;
+}
+
+/* Cada nivel arma una torre distinta: escaleras, puertas, huecos y portal cambian de lugar */
+function generarTorre(nivel){
+  CONEXIONES = [];
+  var pares = [[30,25],[25,20],[20,15],[15,10],[10,5]];
+  pares.forEach(function(p, i){
+    // las escaleras se alternan de lado para obligar a recorrer todo el piso
+    var col = (i % 2 === 0) ? azarEnt(2, 6) : azarEnt(13, 17);
+    CONEXIONES.push({ abajo:p[0], arriba:p[1], col:col });
+  });
+
+  // Una puerta por piso, lejos de las escaleras de ese piso
+  var puertas = [];
+  [25,20,15,10].forEach(function(piso, idx){
+    var evitar = [];
+    CONEXIONES.forEach(function(c){ if (c.abajo===piso || c.arriba===piso) evitar.push(c.col); });
+    puertas.push({ col: columnaLibre(evitar, 4), piso:piso, idx:idx, abierta:false });
+  });
+
+  // Portal de salida en la cima
+  var escaleraCima = CONEXIONES[4].col;
+  var portal = { col: columnaLibre([escaleraCima], 4), piso:5 };
+
+  // Huecos en los suelos (más en los niveles altos)
+  HUECOS = {};
+  var porPiso = (nivel >= 3) ? 2 : 1;
+  [25,20,15,10].forEach(function(piso){
+    var evitar = [];
+    CONEXIONES.forEach(function(c){ if (c.abajo===piso || c.arriba===piso) evitar.push(c.col); });
+    puertas.forEach(function(d){ if (d.piso===piso) evitar.push(d.col); });
+    var huecos = [];
+    for (var h=0; h<porPiso; h++){
+      var col = columnaLibre(evitar.concat(huecos), 2);
+      huecos.push(col); evitar.push(col);
+    }
+    HUECOS[piso] = huecos;
+  });
+
+  construirMapa();
+  return { puertas:puertas, portal:portal };
+}
+
+function construirMapa(){
+  rejilla = [];
+  for (var y=0; y<ROWS; y++){
+    var fila = [];
+    for (var x=0; x<COLS; x++) fila.push(".");
+    rejilla.push(fila);
+  }
+  // suelos
+  PISOS.forEach(function(p){ for (var x=0;x<COLS;x++) rejilla[p][x] = "#"; });
+  // base y muros laterales
+  for (var x=0;x<COLS;x++) rejilla[ROWS-1][x] = "#";
+  for (var y=0;y<ROWS;y++){ rejilla[y][0]="#"; rejilla[y][COLS-1]="#"; }
+  // huecos en los suelos
+  for (var piso in HUECOS){
+    HUECOS[piso].forEach(function(c){ rejilla[parseInt(piso,10)][c] = "."; });
+  }
+  // escaleras: van desde la fila del piso de arriba hasta justo encima del piso de abajo
+  CONEXIONES.forEach(function(c){
+    for (var y2=c.arriba; y2<=c.abajo-1; y2++) rejilla[y2][c.col] = "H";
+  });
+}
+
+function casilla(cx, cy){
+  if (cy<0 || cy>=ROWS || cx<0 || cx>=COLS) return "#";
+  return rejilla[cy][cx];
+}
+function casillaEn(x, y){ return casilla(Math.floor(x), Math.floor(y)); }
+
+/* ==========================================================
+   MÚSICA Y SONIDOS (generados con Web Audio, sin archivos externos)
+   ========================================================== */
+var Son = { ctx:null, master:null, musica:null, activo:true, timer:null, compas:0 };
+
+function iniciarAudio(){
+  if (Son.ctx){ if (Son.ctx.state === "suspended") Son.ctx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { Son.ctx = new AC(); } catch(e){ return; }
+  Son.master = Son.ctx.createGain(); Son.master.gain.value = 0.9;
+  Son.master.connect(Son.ctx.destination);
+  Son.musica = Son.ctx.createGain(); Son.musica.gain.value = 0.16;
+  Son.musica.connect(Son.master);
+  Son.timer = setInterval(pasoMusical, 260);
+}
+
+function nota(freq, dur, tipo, vol, destino){
+  if (!Son.ctx || !Son.activo) return;
+  var o = Son.ctx.createOscillator(), g = Son.ctx.createGain();
+  o.type = tipo || "sine";
+  o.frequency.value = freq;
+  var t = Son.ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol || 0.15), t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(destino || Son.musica);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+
+// Progresión tranquila en Do mayor (I – V – vi – IV) con melodía pentatónica
+var ACORDES  = [[130.81,261.63,329.63],[98.00,196.00,246.94],[110.00,220.00,261.63],[87.31,174.61,220.00]];
+var MELODIA  = [523.25,587.33,659.25,783.99,880.00];
+function pasoMusical(){
+  if (!Son.ctx || !Son.activo) return;
+  var i  = Son.compas % 16;
+  var ac = ACORDES[Math.floor(Son.compas/16) % ACORDES.length];
+  if (i === 0){ nota(ac[0], 1.8, "sine", 0.22); nota(ac[1], 1.3, "triangle", 0.09); }
+  if (i === 6 || i === 12) nota(ac[2], 0.6, "triangle", 0.06);
+  if (i % 2 === 0 && Math.random() < 0.5) nota(MELODIA[Math.floor(Math.random()*MELODIA.length)], 0.45, "sine", 0.05);
+  Son.compas++;
+}
+
+function sfx(tipo){
+  if (!Son.ctx || !Son.activo) return;
+  var d = Son.master;
+  if (tipo === "gesto"){
+    nota(880, 0.12, "triangle", 0.16, d);
+    setTimeout(function(){ nota(1318.5, 0.16, "triangle", 0.12, d); }, 90);
+  } else if (tipo === "salto"){
+    nota(620, 0.09, "square", 0.05, d);
+  } else if (tipo === "bien"){
+    [523.25,659.25,783.99,1046.5].forEach(function(f,k){ setTimeout(function(){ nota(f, 0.28, "triangle", 0.14, d); }, k*110); });
+  } else if (tipo === "medio"){
+    [523.25,659.25].forEach(function(f,k){ setTimeout(function(){ nota(f, 0.25, "triangle", 0.12, d); }, k*130); });
+  } else if (tipo === "mal"){
+    [392,311,233].forEach(function(f,k){ setTimeout(function(){ nota(f, 0.3, "sawtooth", 0.09, d); }, k*130); });
+  } else if (tipo === "nivel"){
+    [523.25,587.33,659.25,783.99,1046.5].forEach(function(f,k){ setTimeout(function(){ nota(f, 0.35, "triangle", 0.15, d); }, k*130); });
+  } else if (tipo === "triunfo"){
+    [523.25,659.25,783.99,1046.5,1318.5,1046.5,1318.5,1567.98].forEach(function(f,k){
+      setTimeout(function(){ nota(f, 0.5, "triangle", 0.16, d); }, k*160);
+    });
+  }
+}
+
+function alternarSonido(){
+  Son.activo = !Son.activo;
+  var b = document.getElementById("btnSonido");
+  if (b) b.textContent = Son.activo ? "🔊" : "🔇";
+  if (Son.activo) iniciarAudio();
+}
+
+/* ==========================================================
+   4) ESTADO DEL JUEGO
+   ========================================================== */
+var J = null;
+var lienzo = document.getElementById("lienzo");
+var ctx = lienzo.getContext("2d");
+var TILE = 24, FILAS_VISIBLES = 14, camY = 0;
+
+function nuevoJuego(nivel, previo){
+  nivel = nivel || 1;
+  var torre = generarTorre(nivel);
+  J = {
+    nivel: nivel,
+    vidas:  previo ? Math.min(5, previo.vidas + 1) : 5,   // se regala una vida al subir de torre
+    puntos: previo ? previo.puntos : 0,
+    gestos: previo ? previo.gestos : 0,
+    aciertos:    previo ? previo.aciertos : 0,
+    intermedios: previo ? previo.intermedios : 0,
+    errores:     previo ? previo.errores : 0,
+    conceptos:   previo ? previo.conceptos : [],
+    maxPosible:  previo ? previo.maxPosible : 0,
+    plan:        previo ? previo.plan : planDeCasos(),
+    paso: 0,
+    pausa: false,
+    terminado: false,
+    tiempo: 0,
+    jugador: { x:COLS/2, y:30, vx:0, vy:0, piso:false, escalando:false, dir:1, inv:0, paso:0, coyote:0 },
+    puertas: torre.puertas,
+    portal: torre.portal,
+    enemigos: [],
+    gestosMapa: crearGestos(),
+    casos: []
+  };
+  J.casos = casosDelNivel(J.plan, nivel);
+  J.enemigos = generarEnemigos(nivel);
+  J.maxPosible += 4*250 + J.gestosMapa.length*30;
+  camY = 0;
+  actualizarHUD();
+}
+
+/* Enemigos: más cantidad y más rápidos en cada nivel, siempre fuera de las zonas seguras */
+function generarEnemigos(nivel){
+  var lista = [], pisos = [25,20,15,10], total = 4 + nivel*2, i = 0, intentos = 0;
+  while (lista.length < total && intentos < 300){
+    intentos++;
+    var piso = pisos[i % pisos.length]; i++;
+    var libres = intervalosLibres(piso).filter(function(r){ return (r[1]-r[0]) >= 2.2; });
+    if (!libres.length) continue;
+    var r = libres[Math.floor(Math.random()*libres.length)];
+    lista.push({
+      x: azar(r[0]+0.6, r[1]-0.6), y: piso,
+      min: r[0]+0.4, max: r[1]-0.4,
+      dir: (Math.random() < 0.5) ? -1 : 1,
+      vel: 1.7 + nivel*0.4 + Math.random()*0.5,
+      tipo: Math.floor(Math.random()*TIPOS_ENEMIGO.length),
+      t: Math.random()*6
+    });
+  }
+  return lista;
+}
+
+// Tramos de piso donde SÍ pueden andar los enemigos (fuera de puertas y escaleras)
+function intervalosLibres(piso){
+  var z = zonasSegurasDe(piso).slice().sort(function(a,b){ return a-b; });
+  var libres = [], ini = 1.2;
+  z.forEach(function(c){
+    var a = c - RADIO_SEGURO, b = c + RADIO_SEGURO;
+    if (a - ini > 1.6) libres.push([ini, a]);
+    ini = Math.max(ini, b);
+  });
+  if ((COLS - 1.2) - ini > 1.6) libres.push([ini, COLS - 1.2]);
+  return libres;
+}
+
+function crearGestos(){
+  var lista = [], i = 0;
+  PISOS.forEach(function(piso){
+    for (var k=0; k<2; k++){
+      lista.push({
+        x: azar(2.5, COLS-2.5),
+        y: piso - 0.55,
+        tomado:false,
+        tip: GESTOS_TIPS[Math.floor(Math.random()*GESTOS_TIPS.length)]
+      });
+      i++;
+    }
+  });
+  return lista;
+}
+
+/* ==========================================================
+   5) ENTRADA (teclado + táctil)
+   ========================================================== */
+var teclas = { left:false, right:false, up:false, down:false, jump:false };
+var accionPendiente = false;
+var saltoPendiente = false;   // se activa solo al presionar (no mantenido)
+
+// Solo se atiende el teclado cuando el jugador está en la pantalla de juego
+// y NO está escribiendo en un campo de texto (registro).
+function tecladoActivo(e){
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return false;
+  return document.getElementById("pantallaJuego").classList.contains("activa");
+}
+
+document.addEventListener("keydown", function(e){
+  if (!tecladoActivo(e)) return;
+  var k = e.key.toLowerCase();
+  if (k==="arrowleft"||k==="a"){ teclas.left=true; e.preventDefault(); }
+  if (k==="arrowright"||k==="d"){ teclas.right=true; e.preventDefault(); }
+  if (k==="arrowup"||k==="w"){ teclas.up=true; e.preventDefault(); }
+  if (k==="arrowdown"||k==="s"){ teclas.down=true; e.preventDefault(); }
+  if (k==="e"||k==="enter"){ accionPendiente=true; e.preventDefault(); }
+  if (k===" "||k==="spacebar"){ if(!teclas.jump) saltoPendiente=true; teclas.jump=true; e.preventDefault(); }
+  if (k==="p") alternarPausa();
+});
+document.addEventListener("keyup", function(e){
+  if (!tecladoActivo(e)){ teclas.left=teclas.right=teclas.up=teclas.down=teclas.jump=false; return; }
+  var k = e.key.toLowerCase();
+  if (k==="arrowleft"||k==="a") teclas.left=false;
+  if (k==="arrowright"||k==="d") teclas.right=false;
+  if (k==="arrowup"||k==="w") teclas.up=false;
+  if (k==="arrowdown"||k==="s") teclas.down=false;
+  if (k===" "||k==="spacebar") teclas.jump=false;
+});
+
+// Botones táctiles
+Array.prototype.forEach.call(document.querySelectorAll("[data-tecla]"), function(btn){
+  var t = btn.getAttribute("data-tecla");
+  function presionar(ev){
+    ev.preventDefault();
+    btn.classList.add("presionada");
+    if (t==="open") accionPendiente = true;
+    else if (t==="jump"){ saltoPendiente = true; teclas.jump = true; }
+    else if (t==="pause") alternarPausa();
+    else teclas[t] = true;
+  }
+  function soltar(ev){
+    ev.preventDefault();
+    btn.classList.remove("presionada");
+    if (teclas.hasOwnProperty(t)) teclas[t] = false;
+  }
+  btn.addEventListener("touchstart", presionar, {passive:false});
+  btn.addEventListener("touchend", soltar, {passive:false});
+  btn.addEventListener("touchcancel", soltar, {passive:false});
+  btn.addEventListener("mousedown", presionar);
+  btn.addEventListener("mouseup", soltar);
+  btn.addEventListener("mouseleave", soltar);
+});
+
+function alternarPausa(){
+  if (!J || J.terminado) return;
+  if (document.getElementById("modalCaso").classList.contains("ver")) return;
+  J.pausa = !J.pausa;
+  mostrarAviso(J.pausa ? "⏸ Juego en pausa" : "▶ ¡Seguimos subiendo!", 1200);
+}
+
+/* ==========================================================
+   6) FÍSICA Y LÓGICA DEL JUGADOR
+   ========================================================== */
+var VEL_X = 6.2, VEL_ESC = 5.0, GRAVEDAD = 34, VEL_MAX = 22, VEL_SALTO = 13.5;
+var ANCHO_J = 0.72, ALTO_J = 0.95;
+
+function solido(cx, cy){ return casilla(cx, cy) === "#"; }
+
+function chocaSolido(x, y){   // x = centro, y = pies
+  var i0 = Math.floor(x - ANCHO_J/2), i1 = Math.floor(x + ANCHO_J/2 - 0.001);
+  var j0 = Math.floor(y - ALTO_J), j1 = Math.floor(y - 0.001);
+  for (var j=j0; j<=j1; j++)
+    for (var i=i0; i<=i1; i++)
+      if (solido(i, j)) return true;
+  return false;
+}
+
+// Busca una columna de escalera a menos de ~0,8 casillas del jugador
+function escaleraCerca(p){
+  var dxs = [0, -0.45, 0.45, -0.8, 0.8];
+  var dys = [-ALTO_J/2, -0.06, 0.2];
+  for (var i=0;i<dxs.length;i++){
+    for (var k=0;k<dys.length;k++){
+      var cx = Math.floor(p.x + dxs[i]), cy = Math.floor(p.y + dys[k]);
+      if (casilla(cx, cy) === "H") return cx;
+    }
+  }
+  return null;
+}
+
+function actualizarJugador(dt){
+  var p = J.jugador;
+  if (p.inv > 0) p.inv -= dt;
+
+  // "Imán" de escalera: si presionas arriba/abajo cerca de una escalera,
+  // el personaje se centra solo en ella (antes había que quedar exacto).
+  if (teclas.up || teclas.down){
+    var colEsc = escaleraCerca(p);
+    if (colEsc !== null){
+      var meta = colEsc + 0.5, dif = meta - p.x;
+      if (Math.abs(dif) > 0.02) p.x += Math.max(-0.22, Math.min(0.22, dif));
+    }
+  }
+
+  var medio  = casillaEn(p.x, p.y - ALTO_J/2);
+  var pies   = casillaEn(p.x, p.y - 0.06);
+  var debajo = casillaEn(p.x, p.y + 0.15);
+  var enEscalera = (medio === "H" || pies === "H");
+
+  if (teclas.up && enEscalera) p.escalando = true;
+  if (teclas.down && (enEscalera || debajo === "H")) p.escalando = true;
+  if (!enEscalera && debajo !== "H") p.escalando = false;
+  if (p.escalando && !enEscalera && !teclas.down) p.escalando = false;
+
+  // Movimiento horizontal
+  var vx = 0;
+  if (teclas.left)  { vx -= VEL_X; p.dir = -1; }
+  if (teclas.right) { vx += VEL_X; p.dir =  1; }
+  if (vx !== 0) p.paso += dt * 10;
+
+  var nx = p.x + vx*dt;
+  if (!chocaSolido(nx, p.y)) p.x = nx;
+  p.x = Math.max(1 + ANCHO_J/2, Math.min(COLS - 1 - ANCHO_J/2, p.x));
+
+  // SALTO: desde el piso, desde una escalera o con un pequeño margen tras caer del borde
+  var quiereSaltar = saltoPendiente;
+  saltoPendiente = false;
+  if (quiereSaltar && (p.piso || p.escalando || p.coyote > 0)){
+    p.escalando = false;
+    p.piso = false;
+    p.coyote = 0;
+    p.vy = -VEL_SALTO;
+    sfx("salto");
+    p.y -= 0.02;                     // se despega del suelo para no quedar pegado
+  }
+
+  // Movimiento vertical
+  if (p.escalando){
+    p.vy = 0;
+    var vy = 0;
+    if (teclas.up)   vy -= VEL_ESC;
+    if (teclas.down) vy += VEL_ESC;
+    var ny = p.y + vy*dt;
+    if (!chocaSolido(p.x, ny)) p.y = ny;
+    p.piso = true;
+    if (vy !== 0) p.paso += dt * 8;
+  } else {
+    p.vy = Math.min(VEL_MAX, p.vy + GRAVEDAD*dt);
+    var destino = p.y + p.vy*dt;
+    p.piso = false;
+    if (p.vy > 0){
+      // caída: revisa ladrillos y también la parte superior de las escaleras
+      var paso = 0.2, y = p.y;
+      while (y < destino){
+        y = Math.min(y + paso, destino);
+        if (chocaSolido(p.x, y) || techoEscalera(p.x, y, p.y)){
+          y = Math.floor(y);
+          p.vy = 0; p.piso = true;
+          break;
+        }
+      }
+      p.y = y;
+    } else {
+      if (!chocaSolido(p.x, destino)) p.y = destino; else p.vy = 0;
+    }
+  }
+  // margen corto para poder saltar justo después de salir de un borde
+  if (p.piso || p.escalando) p.coyote = 0.12; else p.coyote = Math.max(0, p.coyote - dt);
+
+  if (p.y > ROWS){ p.y = ROWS - 2; p.vy = 0; }
+}
+
+// Las escaleras sostienen al jugador cuando cae sobre su primera casilla
+function techoEscalera(x, y, yAnterior){
+  var fila = Math.floor(y);
+  if (casilla(Math.floor(x), fila) !== "H") return false;
+  return yAnterior <= fila + 0.02 && y >= fila;
+}
+
+/* ==========================================================
+   7) ENEMIGOS
+   ========================================================== */
+/* Zonas seguras: los enemigos nunca entran al frente de una puerta,
+   ni a la base/salida de una escalera, ni al portal. Así no "parquean" el paso. */
+var RADIO_SEGURO = 1.5;
+function zonasSegurasDe(piso){
+  var zonas = [];
+  CONEXIONES.forEach(function(c){
+    if (c.abajo === piso || c.arriba === piso) zonas.push(c.col + 0.5);
+  });
+  if (J){
+    J.puertas.forEach(function(d){ if (d.piso === piso) zonas.push(d.col + 0.5); });
+    if (J.portal.piso === piso) zonas.push(J.portal.col + 0.5);
+  }
+  return zonas;
+}
+function enZonaSegura(x, piso){
+  var z = zonasSegurasDe(piso);
+  for (var i=0;i<z.length;i++) if (Math.abs(x - z[i]) < RADIO_SEGURO) return true;
+  return false;
+}
+
+function actualizarEnemigos(dt){
+  var p = J.jugador;
+  J.enemigos.forEach(function(e){
+    e.t += dt;
+    var mismoPiso = Math.abs(e.y - p.y) < 0.6;
+    // Si el jugador está en una zona segura (puerta o escalera), el enemigo no lo persigue
+    var jugadorProtegido = enZonaSegura(p.x, e.y);
+    var vel = e.vel * (mismoPiso && !jugadorProtegido ? 1.3 : 1);
+    if (mismoPiso && !jugadorProtegido){
+      var objetivo = Math.max(e.min, Math.min(e.max, p.x));
+      e.dir = (objetivo > e.x) ? 1 : -1;
+    }
+    var yaDentro = enZonaSegura(e.x, e.y);      // si quedó dentro, camina hasta salir
+    var nx = e.x + e.dir * vel * dt;
+    if (!yaDentro && enZonaSegura(nx, e.y)){    // rebota antes de invadir la zona segura
+      e.dir *= -1;
+      nx = e.x + e.dir * vel * dt;
+      if (enZonaSegura(nx, e.y)) nx = e.x;
+    }
+    e.x = nx;
+    if (e.x < e.min){ e.x = e.min; e.dir = 1; }
+    if (e.x > e.max){ e.x = e.max; e.dir = -1; }
+
+    // colisión con el jugador (nunca dentro de una zona segura)
+    if (p.inv <= 0 && !jugadorProtegido && !yaDentro &&
+        Math.abs(e.x - p.x) < 0.66 && Math.abs(e.y - p.y) < 0.85){
+      golpeEnemigo(e);
+    }
+  });
+}
+
+function golpeEnemigo(e){
+  var info = TIPOS_ENEMIGO[e.tipo];
+  perderVida(info.tip);
+  var p = J.jugador;
+  p.inv = 2.6;
+  // empujón corto hacia atrás (ya no se pierde todo el avance del piso)
+  var lado = (p.x < e.x) ? -1 : 1;
+  var destino = p.x + lado*1.8;
+  if (!chocaSolido(destino, p.y)) p.x = destino;
+  p.x = Math.max(1 + ANCHO_J/2, Math.min(COLS - 1 - ANCHO_J/2, p.x));
+  p.vy = 0;
+  e.dir = -lado;   // el enemigo se aleja para no golpear otra vez de inmediato
+}
+
+function pisoActual(y){
+  for (var i=PISOS.length-1; i>=0; i--){ if (PISOS[i] >= y - 0.2) return PISOS[i]; }
+  return PISOS[0];
+}
+
+function perderVida(mensaje){
+  J.vidas--;
+  sfx("mal");
+  actualizarHUD();
+  mostrarAviso(mensaje, 3200);
+  if (J.vidas <= 0) terminarJuego(false);
+}
+
+/* ==========================================================
+   8) GESTOS, PUERTAS Y PORTAL
+   ========================================================== */
+function revisarGestos(){
+  var p = J.jugador;
+  J.gestosMapa.forEach(function(g){
+    if (!g.tomado && Math.abs(g.x - p.x) < 0.7 && Math.abs(g.y - (p.y - 0.5)) < 0.8){
+      g.tomado = true;
+      J.gestos++;
+      J.puntos += 30;
+      sfx("gesto");
+      actualizarHUD();
+      mostrarAviso(g.tip, 3600);
+    }
+  });
+}
+
+function puertaCercana(){
+  var p = J.jugador;
+  for (var i=0; i<J.puertas.length; i++){
+    var d = J.puertas[i];
+    if (!d.abierta && Math.abs(p.x - (d.col + 0.5)) < 0.85 && Math.abs(p.y - d.piso) < 0.7) return d;
+  }
+  return null;
+}
+
+function portalCerca(){
+  var p = J.jugador, po = J.portal;
+  return Math.abs(p.x - (po.col + 0.5)) < 1.0 && Math.abs(p.y - po.piso) < 0.8;
+}
+
+function revisarAccion(){
+  var d = puertaCercana();
+  var p = J.jugador;
+  var puertaLista = d && d.idx === J.paso;
+  var portalListo  = !d && portalCerca() && J.paso >= 4;
+  var accionable = puertaLista || portalListo;
+
+  // El MISMO botón de saltar sirve para entrar: si hay una puerta o el portal
+  // al frente, entra; si no, salta.
+  if (accionable && saltoPendiente){ saltoPendiente = false; accionPendiente = true; }
+  // La flecha ARRIBA también abre (no interfiere con escaleras: ahí se está escalando)
+  if (accionable && teclas.up && !p.escalando){ accionPendiente = true; teclas.up = false; }
+
+  if (!accionPendiente) return;
+  accionPendiente = false;
+
+  if (d){
+    if (d.idx !== J.paso){
+      mostrarAviso("Esta puerta todavía no se abre. Resuelve primero el paso " + (J.paso+1) + ".", 2600);
+      return;
+    }
+    abrirCaso(d);
+    return;
+  }
+  if (portalCerca()){
+    if (J.paso >= 4){ if (J.nivel < NIVELES) siguienteNivel(); else terminarJuego(true); }
+    else mostrarAviso("El portal pide los 4 pasos del caso resueltos. Te faltan " + (4 - J.paso) + ".", 2800);
+  }
+}
+
+/* ==========================================================
+   9) MODAL DEL CASO PRÁCTICO (decisiones y rutas)
+   ========================================================== */
+var casoActual = null, intentosCaso = 0, puertaActual = null;
+
+function abrirCaso(puerta){
+  J.pausa = true;
+  puertaActual = puerta;
+  casoActual = J.casos[puerta.idx];
+  intentosCaso = 0;
+  pintarCaso();
+  document.getElementById("modalCaso").classList.add("ver");
+}
+
+function pintarCaso(){
+  document.getElementById("casoPaso").textContent = "PASO " + (puertaActual.idx + 1) + " DE 4";
+  document.getElementById("casoTitulo").textContent = casoActual.titulo;
+  document.getElementById("casoTexto").textContent = casoActual.texto;
+  document.getElementById("casoRetro").innerHTML = "";
+  var cont = document.getElementById("casoOpciones");
+  cont.innerHTML = "";
+  casoActual.opciones.forEach(function(op, i){
+    if (op.usada) return;
+    var b = document.createElement("button");
+    b.className = "opcion";
+    b.innerHTML = "<b>" + String.fromCharCode(65+i) + ".</b> " + op.t;
+    b.onclick = function(){ elegirOpcion(op); };
+    cont.appendChild(b);
+  });
+}
+
+function elegirOpcion(op){
+  document.getElementById("casoOpciones").innerHTML = "";
+  intentosCaso++;
+  var retro = document.getElementById("casoRetro");
+  var clase = op.tipo;
+  var titulo = op.tipo === "bien" ? "✅ Ruta que soluciona"
+             : op.tipo === "medio" ? "⚠️ Ruta a medias"
+             : "❌ Ruta que empeora el conflicto";
+  var ganados = 0;
+
+  if (op.tipo === "bien"){
+    ganados = (intentosCaso === 1) ? 250 : 150;
+    J.aciertos++;
+    sfx("bien");
+  } else if (op.tipo === "medio"){
+    ganados = 110;
+    J.intermedios++;
+    sfx("medio");
+  } else {
+    J.errores++;
+    op.usada = true;
+  }
+
+  retro.innerHTML =
+    '<div class="retro ' + clase + '">' +
+      '<b>' + titulo + '</b>' +
+      '<p><b>Lo que pasa:</b> ' + op.consecuencia + '</p>' +
+      '<p><b>Concepto:</b> ' + op.concepto + '</p>' +
+      (ganados ? '<p class="mini">+' + ganados + ' puntos</p>' : '<p class="mini">Pierdes una vida. Vuelve a intentarlo con otra ruta.</p>') +
+    '</div>';
+
+  var btn = document.createElement("button");
+  btn.className = "btn" + (op.tipo === "mal" ? "" : " suave");
+  btn.style.width = "100%";
+  btn.textContent = (op.tipo === "mal") ? "Intentar otra ruta" : "Seguir subiendo la torre";
+  retro.appendChild(btn);
+
+  if (op.tipo === "mal"){
+    perderVida("Esa ruta no soluciona el conflicto: pierdes una vida.");
+    btn.onclick = function(){
+      if (J.terminado){ cerrarModal(); return; }
+      pintarCaso();
+    };
+  } else {
+    J.puntos += ganados;
+    J.paso++;
+    puertaActual.abierta = true;
+    J.conceptos.push(op.concepto);
+    actualizarHUD();
+    btn.onclick = function(){
+      cerrarModal();
+      var msg = (J.paso >= 4)
+        ? "🌀 ¡Los 4 pasos están resueltos! Sube hasta el portal del MISAELVERSE."
+        : "🚪 Puerta abierta. Busca la escalera hacia el siguiente piso.";
+      mostrarAviso(msg, 3200);
+    };
+  }
+}
+
+function cerrarModal(){
+  document.getElementById("modalCaso").classList.remove("ver");
+  if (J && !J.terminado) J.pausa = false;
+}
+
+/* ==========================================================
+   SUBIR DE TORRE: cada nivel es un mapa nuevo y más difícil
+   ========================================================== */
+var TITULOS_NIVEL = ["", "Torre del Respeto", "Torre del Diálogo", "Torre de la Reparación"];
+
+function siguienteNivel(){
+  var previo = {
+    vidas:J.vidas, puntos:J.puntos, gestos:J.gestos, aciertos:J.aciertos,
+    intermedios:J.intermedios, errores:J.errores, conceptos:J.conceptos,
+    maxPosible:J.maxPosible, plan:J.plan
+  };
+  var proximo = J.nivel + 1;
+  J.pausa = true;
+  sfx("nivel");
+
+  var caja = document.querySelector("#modalCaso .caja");
+  caja.innerHTML =
+    '<span class="paso">PORTAL DEL MISAELVERSE</span>' +
+    '<h2 style="margin-top:12px">🌀 ¡Torre superada!</h2>' +
+    '<p>Cruzaste el portal y apareciste en la <b>' + TITULOS_NIVEL[proximo] + '</b>, la torre ' + proximo + ' de 3.</p>' +
+    '<div class="retro bien"><b>Lo que cambia aquí</b>' +
+    '<p>Las escaleras, las puertas y los huecos están en otro lugar, hay <b>más enemigos de la convivencia</b> y se mueven más rápido. Te esperan cuatro casos nuevos.</p>' +
+    '<p class="mini">Llevas ' + previo.puntos + ' puntos. Mila te regala una vida extra: entras con ' + Math.min(5, previo.vidas+1) + ' 💙</p></div>';
+  var b = document.createElement("button");
+  b.className = "btn suave"; b.style.width = "100%";
+  b.textContent = "Entrar a la " + TITULOS_NIVEL[proximo];
+  b.onclick = function(){
+    document.getElementById("modalCaso").classList.remove("ver");
+    restaurarCajaModal();
+    nuevoJuego(proximo, previo);
+    mostrarAviso("🏰 " + TITULOS_NIVEL[proximo] + " · torre " + proximo + " de 3. ¡Con cuidado!", 3800);
+  };
+  caja.appendChild(b);
+  document.getElementById("modalCaso").classList.add("ver");
+}
+
+// Devuelve al modal su estructura original para los casos
+function restaurarCajaModal(){
+  document.querySelector("#modalCaso .caja").innerHTML =
+    '<span class="paso" id="casoPaso">PASO 1</span>' +
+    '<h2 id="casoTitulo" style="margin-top:12px"></h2>' +
+    '<p id="casoTexto"></p>' +
+    '<div id="casoOpciones"></div>' +
+    '<div id="casoRetro"></div>';
+}
+
+/* ==========================================================
+   10) DIBUJO
+   ========================================================== */
+function ajustarLienzo(){
+  var marco = lienzo.parentElement;
+  var ancho = marco.clientWidth;
+  TILE = ancho / COLS;
+  var altoDisp = Math.max(220, Math.min(window.innerHeight * 0.52, TILE * 16));
+  FILAS_VISIBLES = Math.max(9, Math.min(ROWS, Math.floor(altoDisp / TILE)));
+  var alto = FILAS_VISIBLES * TILE;
+  var dpr = window.devicePixelRatio || 1;
+  lienzo.style.height = alto + "px";
+  lienzo.width  = Math.round(ancho * dpr);
+  lienzo.height = Math.round(alto * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", function(){ ajustarLienzo(); });
+
+function dibujar(){
+  var W = lienzo.width / (window.devicePixelRatio||1);
+  var H = lienzo.height / (window.devicePixelRatio||1);
+
+  // Cielo
+  var g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, "#dff1ff"); g.addColorStop(1, "#fbfeff");
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // Nubes con parallax
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  for (var n=0; n<6; n++){
+    var cx = ((n*163) % (W+120)) - 60;
+    var cy = (((n*97) + camY*TILE*0.25) % (H+80)) - 40;
+    nube(cx, cy, 26 + (n%3)*8);
+  }
+
+  var y0 = Math.floor(camY) - 1, y1 = Math.ceil(camY + FILAS_VISIBLES) + 1;
+  for (var y=y0; y<=y1; y++){
+    for (var x=0; x<COLS; x++){
+      var t = casilla(x,y);
+      var px = x*TILE, py = (y - camY)*TILE;
+      if (t === "#") ladrillo(px, py);
+      else if (t === "H") escalera(px, py);
+    }
+  }
+
+  dibujarPortal();
+  J.puertas.forEach(dibujarPuerta);
+  J.gestosMapa.forEach(dibujarGesto);
+  J.enemigos.forEach(dibujarEnemigo);
+  dibujarJugador();
+
+  if (J.pausa && !document.getElementById("modalCaso").classList.contains("ver")){
+    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = "#173251"; ctx.font = "bold " + Math.round(TILE*1.1) + "px Trebuchet MS";
+    ctx.textAlign = "center"; ctx.fillText("PAUSA", W/2, H/2);
+    ctx.textAlign = "left";
+  }
+}
+
+function nube(x,y,r){
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI*2);
+  ctx.arc(x+r*0.9, y+4, r*0.75, 0, Math.PI*2);
+  ctx.arc(x-r*0.9, y+5, r*0.65, 0, Math.PI*2);
+  ctx.fill();
+}
+
+function ladrillo(px, py){
+  ctx.fillStyle = "#f3c39a";
+  ctx.fillRect(px, py, TILE+0.5, TILE+0.5);
+  ctx.fillStyle = "#ffe0c4";
+  ctx.fillRect(px, py, TILE+0.5, TILE*0.16);
+  ctx.strokeStyle = "#dda175";
+  ctx.lineWidth = Math.max(1, TILE*0.06);
+  ctx.beginPath();
+  ctx.moveTo(px, py + TILE*0.5); ctx.lineTo(px+TILE, py + TILE*0.5);
+  ctx.moveTo(px + TILE*0.5, py); ctx.lineTo(px + TILE*0.5, py + TILE*0.5);
+  ctx.moveTo(px, py + TILE*0.5); ctx.lineTo(px, py + TILE);
+  ctx.moveTo(px + TILE, py + TILE*0.5); ctx.lineTo(px + TILE, py + TILE);
+  ctx.stroke();
+}
+
+function escalera(px, py){
+  var w = TILE, r = TILE*0.14;
+  ctx.fillStyle = "#cfe6ff";
+  ctx.fillRect(px + w*0.12, py, w*0.76, TILE);
+  ctx.fillStyle = "#1f5fbf";
+  ctx.fillRect(px + w*0.16, py, r, TILE);
+  ctx.fillRect(px + w*0.84 - r, py, r, TILE);
+  ctx.fillStyle = "#4f9bff";
+  ctx.fillRect(px + w*0.16, py + TILE*0.22, w*0.68, TILE*0.14);
+  ctx.fillRect(px + w*0.16, py + TILE*0.66, w*0.68, TILE*0.14);
+}
+
+function dibujarPuerta(d){
+  var px = d.col*TILE, py = (d.piso - 2 - camY)*TILE;
+  var w = TILE*1.1, h = TILE*2;
+  ctx.save();
+  ctx.translate(px - TILE*0.05, py);
+  // marco
+  ctx.fillStyle = d.abierta ? "#bfe6d6" : "#123f80";
+  redondeado(0, 0, w, h, TILE*0.3); ctx.fill();
+  ctx.fillStyle = d.abierta ? "#eafaf3" : "#4f9bff";
+  redondeado(w*0.09, h*0.06, w*0.82, h*0.9, TILE*0.25); ctx.fill();
+  // número de paso
+  ctx.fillStyle = d.abierta ? "#2e8b6a" : "#ffffff";
+  ctx.font = "bold " + Math.round(TILE*0.85) + "px Trebuchet MS";
+  ctx.textAlign = "center";
+  ctx.fillText(d.abierta ? "✓" : (d.idx+1), w/2, h*0.62);
+  ctx.textAlign = "left";
+  if (!d.abierta){
+    ctx.fillStyle = "#ffd465";
+    ctx.beginPath(); ctx.arc(w*0.78, h*0.55, TILE*0.11, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function dibujarPortal(){
+  var po = J.portal;
+  var px = (po.col+0.5)*TILE, py = (po.piso - 1.1 - camY)*TILE;
+  var t = J.tiempo;
+  var listo = J.paso >= 4;
+  for (var i=3; i>=1; i--){
+    ctx.beginPath();
+    ctx.fillStyle = listo
+      ? "rgba(79,155,255," + (0.18*i) + ")"
+      : "rgba(160,180,200," + (0.12*i) + ")";
+    ctx.ellipse(px, py, TILE*(0.5+i*0.22) * (1 + Math.sin(t*2+i)*0.05), TILE*(0.8+i*0.3), 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.fillStyle = listo ? "#1f5fbf" : "#8fa4b8";
+  ctx.font = "bold " + Math.round(TILE*0.5) + "px Trebuchet MS";
+  ctx.textAlign = "center";
+  ctx.fillText("MISAELVERSE", px, py - TILE*1.6);
+  ctx.textAlign = "left";
+}
+
+function dibujarGesto(g){
+  if (g.tomado) return;
+  var px = (g.x)*TILE, py = (g.y - camY)*TILE + Math.sin(J.tiempo*3 + g.x)*TILE*0.12;
+  ctx.fillStyle = "#7fd6b4";
+  ctx.beginPath();
+  for (var i=0;i<4;i++){
+    var a = J.tiempo + i*Math.PI/2;
+    ctx.lineTo(px + Math.cos(a)*TILE*0.3, py + Math.sin(a)*TILE*0.3);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(px, py, TILE*0.1, 0, Math.PI*2); ctx.fill();
+}
+
+function dibujarEnemigo(e){
+  var info = TIPOS_ENEMIGO[e.tipo];
+  var px = e.x*TILE, py = (e.y - camY)*TILE;
+  var bob = Math.sin(e.t*6)*TILE*0.08;
+  ctx.fillStyle = "rgba(23,50,81,.12)";
+  ctx.beginPath(); ctx.ellipse(px, py-2, TILE*0.38, TILE*0.12, 0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = info.color;
+  redondeado(px - TILE*0.38, py - TILE*0.9 + bob, TILE*0.76, TILE*0.8, TILE*0.28); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.arc(px - TILE*0.14, py - TILE*0.62 + bob, TILE*0.11, 0, Math.PI*2);
+  ctx.arc(px + TILE*0.14, py - TILE*0.62 + bob, TILE*0.11, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = "#173251";
+  ctx.beginPath();
+  ctx.arc(px - TILE*0.14 + e.dir*TILE*0.04, py - TILE*0.62 + bob, TILE*0.05, 0, Math.PI*2);
+  ctx.arc(px + TILE*0.14 + e.dir*TILE*0.04, py - TILE*0.62 + bob, TILE*0.05, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = "#173251"; ctx.lineWidth = Math.max(1, TILE*0.06);
+  ctx.beginPath();
+  ctx.arc(px, py - TILE*0.22 + bob, TILE*0.16, Math.PI*1.15, Math.PI*1.85);
+  ctx.stroke();
+  ctx.fillStyle = "#173251";
+  ctx.font = "bold " + Math.max(8, Math.round(TILE*0.32)) + "px Trebuchet MS";
+  ctx.textAlign = "center";
+  ctx.fillText(info.nombre, px, py - TILE*1.05 + bob);
+  ctx.textAlign = "left";
+}
+
+function dibujarJugador(){
+  var p = J.jugador;
+  var px = p.x*TILE, py = (p.y - camY)*TILE;
+  if (p.inv > 0 && Math.floor(p.inv*10) % 2 === 0) return;   // parpadeo
+  var balanceo = Math.sin(p.paso) * TILE*0.16;
+
+  ctx.fillStyle = "rgba(23,50,81,.12)";
+  ctx.beginPath(); ctx.ellipse(px, py-2, TILE*0.34, TILE*0.11, 0,0,Math.PI*2); ctx.fill();
+
+  // piernas
+  ctx.strokeStyle = "#123f80"; ctx.lineWidth = Math.max(2, TILE*0.13); ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(px, py - TILE*0.42); ctx.lineTo(px - balanceo, py - TILE*0.02);
+  ctx.moveTo(px, py - TILE*0.42); ctx.lineTo(px + balanceo, py - TILE*0.02);
+  ctx.stroke();
+  // cuerpo
+  ctx.fillStyle = "#4f9bff";
+  redondeado(px - TILE*0.26, py - TILE*0.78, TILE*0.52, TILE*0.42, TILE*0.14); ctx.fill();
+  // brazos
+  ctx.strokeStyle = "#f6cbaa";
+  ctx.beginPath();
+  ctx.moveTo(px - TILE*0.24, py - TILE*0.66); ctx.lineTo(px - TILE*0.42, py - TILE*0.42 + balanceo*0.6);
+  ctx.moveTo(px + TILE*0.24, py - TILE*0.66); ctx.lineTo(px + TILE*0.42, py - TILE*0.42 - balanceo*0.6);
+  ctx.stroke();
+  // cabeza
+  ctx.fillStyle = "#f6cbaa";
+  ctx.beginPath(); ctx.arc(px, py - TILE*0.96, TILE*0.24, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#3a2a1c";
+  ctx.beginPath(); ctx.arc(px, py - TILE*1.02, TILE*0.24, Math.PI*1.05, Math.PI*1.95); ctx.fill();
+  ctx.fillStyle = "#173251";
+  ctx.beginPath();
+  ctx.arc(px - TILE*0.08 + p.dir*TILE*0.03, py - TILE*0.98, TILE*0.035, 0, Math.PI*2);
+  ctx.arc(px + TILE*0.08 + p.dir*TILE*0.03, py - TILE*0.98, TILE*0.035, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = "#c0392b"; ctx.lineWidth = Math.max(1, TILE*0.05);
+  ctx.beginPath(); ctx.arc(px + p.dir*TILE*0.02, py - TILE*0.92, TILE*0.09, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+}
+
+function redondeado(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* ==========================================================
+   11) HUD, AVISOS Y BUCLE PRINCIPAL
+   ========================================================== */
+function actualizarHUD(){
+  var v = "";
+  for (var i=0;i<5;i++) v += (i < J.vidas) ? "💙" : "🤍";
+  document.getElementById("hudVidas").textContent = v;
+  document.getElementById("hudPuntos").textContent = J.puntos;
+  document.getElementById("hudPaso").textContent = Math.min(J.paso+1, 4);
+  document.getElementById("hudGestos").textContent = J.gestos;
+  document.getElementById("hudNivel").textContent = J.nivel;
+  document.getElementById("hudBarra").style.width = (J.paso/4*100) + "%";
+}
+
+var avisoTimer = null;
+function mostrarAviso(txt, ms){
+  var el = document.getElementById("aviso");
+  el.textContent = txt;
+  el.classList.add("ver");
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function(){ el.classList.remove("ver"); }, ms || 2500);
+}
+
+var ultimo = 0, corriendo = false;
+function bucle(ahora){
+  if (!corriendo) return;
+  var dt = Math.min(0.05, (ahora - ultimo)/1000 || 0);
+  ultimo = ahora;
+  if (J && !J.terminado){
+    J.tiempo += dt;
+    if (!J.pausa){
+      revisarAccion();
+      actualizarJugador(dt);
+      actualizarEnemigos(dt);
+      revisarGestos();
+      // cámara
+      var objetivo = J.jugador.y - FILAS_VISIBLES*0.62;
+      objetivo = Math.max(0, Math.min(ROWS - FILAS_VISIBLES, objetivo));
+      camY += (objetivo - camY) * Math.min(1, dt*6);
+      // pista de puerta / portal
+      var pista = document.getElementById("pista");
+      var d = puertaCercana();
+      if (d && d.idx === J.paso){ pista.style.display="block"; pista.textContent = "Puerta del paso " + (d.idx+1) + " · presiona SALTAR/ENTRAR o ▲"; }
+      else if (portalCerca()){ pista.style.display="block"; pista.textContent = J.paso>=4 ? (J.nivel<NIVELES ? "¡Portal listo! Te lleva a la torre "+(J.nivel+1) : "¡Portal final! Presiona SALTAR/ENTRAR o ▲") : "El portal necesita los 4 pasos resueltos"; }
+      else pista.style.display = "none";
+    } else {
+      accionPendiente = false;
+      saltoPendiente = false;
+    }
+    dibujar();
+  }
+  requestAnimationFrame(bucle);
+}
+
+/* ==========================================================
+   12) PANTALLAS
+   ========================================================== */
+function mostrarPantalla(id){
+  Array.prototype.forEach.call(document.querySelectorAll(".pantalla"), function(s){
+    s.classList.remove("activa");
+  });
+  document.getElementById(id).classList.add("activa");
+  window.scrollTo(0,0);
+}
+
+/* --- Registro --- */
+var jornadaElegida = "";
+Array.prototype.forEach.call(document.querySelectorAll(".jornada"), function(j){
+  j.addEventListener("click", function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".jornada"), function(o){ o.classList.remove("elegida"); });
+    j.classList.add("elegida");
+    jornadaElegida = j.getAttribute("data-valor");
+  });
+});
+
+// Enter dentro de los campos también abre el portal
+["campoNombre","campoCurso"].forEach(function(id){
+  document.getElementById(id).addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); document.getElementById("btnRegistrar").click(); }
+  });
+});
+
+document.getElementById("btnRegistrar").addEventListener("click", function(){
+  var nombre = document.getElementById("campoNombre").value.trim();
+  var curso  = document.getElementById("campoCurso").value.trim();
+  var err = document.getElementById("errorRegistro");
+  if (nombre.length < 3){ err.textContent = "Escribe tu nombre completo para continuar."; return; }
+  if (curso.length < 1){ err.textContent = "Escribe tu curso (por ejemplo 7-1)."; return; }
+  if (!jornadaElegida){ err.textContent = "Elige tu jornada: Mañana, Tarde o Noche."; return; }
+  err.textContent = "";
+  estudiante = { nombre:nombre, curso:curso, jornada:jornadaElegida };
+  document.getElementById("saludoInicio").textContent =
+    "¡Bienvenido(a), " + estudiante.nombre + " del curso " + estudiante.curso +
+    ", jornada " + estudiante.jornada + "! Mila abrió el portal para ti.";
+  mostrarPantalla("pantallaInicio");
+});
+
+/* --- Inicio --- */
+document.getElementById("btnJugar").addEventListener("click", function(){
+  mostrarPantalla("pantallaJuego");
+  iniciarAudio();                 // la música arranca con este clic (lo exige el navegador)
+  restaurarCajaModal();
+  nuevoJuego(1);
+  ajustarLienzo();
+  if (!corriendo){ corriendo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
+  mostrarAviso("🏰 " + TITULOS_NIVEL[1] + " · torre 1 de 3. Sube hasta la puerta 1.", 3800);
+});
+
+/* --- Final --- */
+function terminarJuego(gano){
+  J.terminado = true;
+  J.pausa = true;
+  cerrarModal();
+
+  var bono = gano ? J.vidas*60 + 200 : 0;
+  var total = Math.max(0, J.puntos + bono);
+  var pct = total / (J.maxPosible + 300);
+
+  var nivel, medalla, mensaje;
+  if (gano && pct >= 0.8){
+    nivel = "Rey / Reina de la Convivencia"; medalla = "👑";
+    mensaje = "¡FELICITACIONES, " + estudiante.nombre + "! Subiste las tres torres del MISAELVERSE y resolviste los doce pasos sin perder el rumbo. Elegiste siempre las rutas que reparan y no las que hieren. Mila te corona <b>Rey / Reina de la Convivencia</b>: en tu curso " + estudiante.curso + " ya hay alguien capaz de mediar de verdad.";
+  } else if (gano){
+    nivel = "Rey / Reina de la Convivencia"; medalla = "👑";
+    mensaje = "¡FELICITACIONES, " + estudiante.nombre + "! Llegaste a la cima de las tres torres y te ganaste la corona de <b>Rey / Reina de la Convivencia</b>. Algunas rutas te costaron vidas, y eso también enseña: revisa la ruta de atención y la reparación del daño para que la próxima corona sea perfecta.";
+  } else if (!gano && J.vidas <= 0){
+    nivel = "Aprendiz en camino"; medalla = "🌱";
+    mensaje = "Los enemigos de la convivencia te alcanzaron en la torre " + J.nivel + ", pero cada intento enseña algo. Recuerda: alejarse, hablar con respeto y avisar a un adulto son siempre la primera ruta. ¡Vuelve a la torre!";
+  } else if (pct >= 0.6){
+    nivel = "Mediador(a) experto(a)"; medalla = "🥇";
+    mensaje = "¡Muy bien hecho, " + estudiante.nombre + "! Resolviste el caso con criterio. Practica un poco más la ruta de atención y la reparación del daño para llegar al nivel Guardián(a).";
+  } else if (pct >= 0.35){
+    nivel = "Conciliador(a) intermedio(a)"; medalla = "🥈";
+    mensaje = "Vas por buen camino, " + estudiante.nombre + ". Algunas rutas que elegiste calmaban el momento pero no resolvían el fondo del conflicto. Revisa los conceptos y vuelve a intentarlo.";
+  } else {
+    nivel = "Principiante"; medalla = "🥉";
+    mensaje = "Buen primer intento, " + estudiante.nombre + ". Lo importante es que ya conoces los pasos: hablar sin agredir, avisar al docente, reparar el daño y hacer acuerdos. ¡Inténtalo otra vez!";
+  }
+
+  document.getElementById("finalNombre").textContent  = estudiante.nombre;
+  document.getElementById("finalCurso").textContent   = estudiante.curso;
+  document.getElementById("finalJornada").textContent = estudiante.jornada;
+  document.getElementById("finalPuntos").textContent  = total;
+  document.getElementById("finalNivel").textContent   = nivel;
+  document.getElementById("finalPasos").textContent   = (gano ? 12 : ((J.nivel-1)*4 + J.paso)) + "/12";
+  document.getElementById("finalMedalla").textContent = medalla;
+  document.getElementById("finalTitulo").innerHTML    = gano
+    ? "👑 ¡FELICITACIONES! Eres el Rey / la Reina de la Convivencia"
+    : "La torre te espera de nuevo";
+  document.getElementById("finalSubtitulo").textContent =
+    "Torres superadas: " + (gano ? NIVELES : J.nivel-1) + " de " + NIVELES +
+    " · Gestos recogidos: " + J.gestos + " · Decisiones acertadas: " + J.aciertos +
+    " · Rutas a medias: " + J.intermedios + " · Rutas fallidas: " + J.errores;
+
+  var conceptos = [
+    "<b>Comunicación asertiva:</b> digo lo que siento con firmeza y sin agredir.",
+    "<b>Ruta de atención escolar:</b> avisar al docente y registrar el caso según el manual de convivencia.",
+    "<b>Empatía y escucha activa:</b> escuchar a las dos partes antes de juzgar.",
+    "<b>Reparación restaurativa:</b> reconocer el daño y repararlo con acciones, no con regalos.",
+    "<b>Acuerdos y prevención:</b> normas construidas entre todos y revisadas con seguimiento."
+  ];
+  var ul = document.getElementById("finalConceptos");
+  ul.innerHTML = "";
+  conceptos.forEach(function(c){
+    var li = document.createElement("li"); li.innerHTML = c; ul.appendChild(li);
+  });
+  document.getElementById("finalMensaje").innerHTML = "<b>Mensaje de Mila</b>" + mensaje;
+  document.getElementById("finalMensaje").className = "retro " + (gano || pct>=0.6 ? "bien" : (pct>=0.35 ? "medio" : "mal"));
+  sfx(gano ? "triunfo" : "mal");
+
+  mostrarPantalla("pantallaFinal");
+}
+
+document.getElementById("btnSonido").addEventListener("click", alternarSonido);
+
+document.getElementById("btnReiniciar").addEventListener("click", function(){
+  mostrarPantalla("pantallaInicio");
+});
+
+/* Ajuste inicial del lienzo */
+ajustarLienzo();
+</script>
+</body>
+</html>
